@@ -15,7 +15,10 @@
 已知边界：
   * 充值额小于该区间的消耗时，余额整体仍在下降，检测不到——
     但 2 小时的消耗通常只有 0.1 元上下，现实中不会有人充 0.1 元；
-  * 跨午夜的区间按小时数把消耗摊到两天；充值归到后一条读数所在的日期；
+  * 每天的口径是「上一次日终读数 → 本次日终读数」：普通跨夜区间（只跨一个午夜，
+    例如 22:07 → 次日 08:07）整段算到后一天，这样和报表的「日终差额」一致；
+    只有多日断档才按小时摊到中间的每一天；
+  * 充值归到后一条读数所在的日期；
   * 同一天多次充值会被合并成一个金额。
 """
 
@@ -59,10 +62,23 @@ def hourly_rate_cents(readings: list[Reading]) -> float:
 
 
 def _split_used(buckets: dict[date, dict], start: datetime, end: datetime, used: int) -> None:
-    """把一段区间的消耗按小时比例摊到跨过的每一天。"""
+    """把一段区间的消耗记到对应日期。
+
+    普通跨夜（只跨一个午夜，如 22:07 → 次日 08:07）整段归到后一天，
+    这样每天的口径就是「上一次日终读数 → 本次日终读数」，和报表的日终差额一致；
+    只有多日断档才按小时摊到中间的每一天。
+    """
     total = (end - start).total_seconds() / 3600
     if total <= 0 or used <= 0:
         return
+
+    if (end.date() - start.date()).days == 1 and total <= 24:
+        bucket = buckets.setdefault(
+            end.date(), {"last": None, "used": 0.0, "recharged": 0, "n": 0}
+        )
+        bucket["used"] += used
+        return
+
     cursor = start
     while cursor < end:
         midnight = datetime.combine(

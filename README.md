@@ -175,7 +175,7 @@ journalctl -u rest-electric.service -n 50
 ```
 rest_electric/
 ├─ src/rest_electric/   实现（client/epay/ingest/store/forecast/chart/mail/...）
-├─ tests/               单元测试与夹具（118 个用例，无网络访问）
+├─ tests/               单元测试与夹具（119 个用例，无网络访问）
 ├─ scripts/             systemd 单元、部署脚本、Windows 计划任务
 ├─ config/              配置模板（真实配置与密钥不入库）
 ├─ capture/             脱敏后的响应样本

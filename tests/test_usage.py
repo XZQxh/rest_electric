@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from rest_electric import report  # noqa: E402
 from rest_electric.models import Reading  # noqa: E402
 from rest_electric.usage import daily_usage  # noqa: E402
 
@@ -65,15 +66,36 @@ class DailyUsageTest(unittest.TestCase):
         by_day = {item.day: item for item in days}
         self.assertEqual(by_day[date(2026, 10, 2)].recharged_cents, 500)
 
-    def test_midnight_interval_splits_usage(self) -> None:
+    def test_midnight_interval_counted_on_later_day(self) -> None:
+        """普通跨夜整段算到后一天，和报表的日终差额一致。"""
         readings = [
             reading("2026-10-01T22:00:00+08:00", 1000),
             reading("2026-10-02T08:00:00+08:00", 980),  # 10 小时用 20 分
         ]
         days = daily_usage(readings)
         by_day = {item.day: item for item in days}
-        self.assertEqual(by_day[date(2026, 10, 1)].used_cents, 4)   # 2 小时
-        self.assertEqual(by_day[date(2026, 10, 2)].used_cents, 16)  # 8 小时
+        self.assertEqual(by_day[date(2026, 10, 1)].used_cents, 0)
+        self.assertEqual(by_day[date(2026, 10, 2)].used_cents, 20)
+
+    def test_last_day_matches_day_end_difference(self) -> None:
+        """今天不再是「半截」：跨夜那 1.9 小时也算进今天。"""
+        readings = [
+            reading("2026-10-01T22:00:00+08:00", 1000),
+            reading("2026-10-02T08:00:00+08:00", 980),
+            reading("2026-10-02T22:00:00+08:00", 960),
+            reading("2026-10-03T08:00:00+08:00", 940),
+            reading("2026-10-03T22:00:00+08:00", 920),
+        ]
+        days = daily_usage(readings)
+        points = [
+            (item.day, item.balance_cents)
+            for item in days
+            if item.balance_cents is not None
+        ]
+        daydiff = report._usage_by_day(points)
+        last = days[-1]
+        self.assertEqual(last.used_cents, 40)
+        self.assertEqual(last.used_cents, daydiff[last.day])
 
     def test_empty(self) -> None:
         self.assertEqual(daily_usage([]), [])
