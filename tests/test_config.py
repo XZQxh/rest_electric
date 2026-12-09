@@ -150,6 +150,20 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.report_to, "me@example.com")
         self.assertEqual(config.report_recipient(), "me@example.com")
 
+    def test_report_multiple_recipients(self) -> None:
+        text = VALID + (
+            '\n[report]\nto = "a@example.com, b@example.com;c@example.com"\n'
+        )
+        config = load_config(self._write(text))
+        self.assertEqual(
+            config.report_recipients(),
+            ["a@example.com", "b@example.com", "c@example.com"],
+        )
+        self.assertEqual(
+            config.report_recipient(),
+            "a@example.com, b@example.com, c@example.com",
+        )
+
     def test_report_to_falls_back_to_smtp_to(self) -> None:
         cfg_path = self._write(VALID + '\n[report]\nto = ""\n')
         secrets = self._write(

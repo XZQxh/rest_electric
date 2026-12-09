@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -96,9 +97,17 @@ class Config:
             return {}
         return {str(k): str(v) for k, v in raw.items()}
 
+    def report_recipients(self) -> list[str]:
+        """日报收件人列表：[report].to 优先，缺省复用 [notify].smtp_to。
+
+        多个地址用逗号、分号或空白分隔，例如 "a@qq.com, b@163.com"。
+        """
+        raw = self.report_to or self.secret("notify", "smtp_to")
+        return [item for item in re.split(r"[,;\s]+", raw.strip()) if item]
+
     def report_recipient(self) -> str:
-        """日报收件人：[report].to 优先，缺省复用 [notify].smtp_to。"""
-        return self.report_to or self.secret("notify", "smtp_to")
+        """日报收件人（邮件头格式）：多个地址用 ", " 连接。"""
+        return ", ".join(self.report_recipients())
 
 
 def _load_toml(path: Path) -> dict[str, Any]:

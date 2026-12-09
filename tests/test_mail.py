@@ -309,6 +309,15 @@ class MailTest(unittest.TestCase):
         self.assertEqual(str(wire["Subject"]), "纯文本标题")
         self.assertIn("正文", wire.get_content())
 
+    def test_multiple_recipients(self) -> None:
+        config = self._config(report_to="a@example.com, b@example.com", smtp_to="")
+        message = mail.build_daily_email(config, [], estimate([]), [])
+        self.assertEqual(message["To"], "a@example.com, b@example.com")
+        with mock.patch("rest_electric.notify.smtplib.SMTP", FakeSMTP):
+            mail.send_daily_email(config, message)
+        wire = self._parse_bytes(FakeSMTP.instances[0].messages[0])
+        self.assertEqual(wire["To"], "a@example.com, b@example.com")
+
     def test_recipient_falls_back_to_smtp_to(self) -> None:
         config = self._config(report_to="", smtp_to="fallback@example.com")
         message = mail.build_daily_email(config, [], estimate([]), [])
