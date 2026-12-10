@@ -107,5 +107,5 @@ include_history = true
 enabled = true
 # 图和明细默认回看的天数
 chart_days = 14
-# 收件人。留空则复用 [notify].smtp_to
+# 收件人。多个地址用逗号分隔，例如 "a@qq.com, b@163.com"；留空则复用 [notify].smtp_to
 to = ""

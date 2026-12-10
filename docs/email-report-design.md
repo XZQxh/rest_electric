@@ -200,7 +200,7 @@ SmtpNotifier.send_message(message)     # send() 改成组装纯文本后调用�
 [report]
 enabled = true
 chart_days = 14          # 图与明细默认看多少天
-to = ""                  # 收件人；留空则复用 [notify].smtp_to
+to = ""                  # 收件人，多个用逗号分隔；留空则复用 [notify].smtp_to
 ```
 
 > `[report]` 整段可以省略：默认 `enabled = true`、`chart_days = 14`、`to` 回退到 `smtp_to`。
@@ -214,11 +214,11 @@ smtp_host = "smtp.qq.com"
 smtp_port = 465
 smtp_user = "你的QQ号@qq.com"
 smtp_password = "授权码（不是登录密码）"
-smtp_to = "收件邮箱"
+smtp_to = "收件邮箱（多个用逗号分隔）"
 ```
 
 > QQ 邮箱要在「设置 → 账户」里开 SMTP 并生成**授权码**；465 端口是 SSL。
-> 收件人优先级：`[report].to` > `[notify].smtp_to`。
+> 收件人优先级：`[report].to` > `[notify].smtp_to`。两者都支持多个地址，用逗号、分号或空白分隔。
 
 ---
 
