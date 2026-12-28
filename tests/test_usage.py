@@ -57,6 +57,31 @@ class DailyUsageTest(unittest.TestCase):
         self.assertEqual(days[0].recharged_cents, 1000)
         self.assertEqual(days[0].used_cents, 200)
 
+    def test_recharge_uses_nearby_consumption_and_reconciles_balance(self) -> None:
+        readings = [
+            reading(f"2026-10-01T{hour:02d}:00:00+08:00", 2000 - hour * 5)
+            for hour in range(8, 18)
+        ] + [
+            reading("2026-10-02T08:00:00+08:00", 1800),
+            reading("2026-10-02T09:00:00+08:00", 1713),
+            reading("2026-10-02T10:00:00+08:00", 1626),
+            reading("2026-10-02T11:00:00+08:00", 3539),  # 充 20 元，用 87 分
+            reading("2026-10-02T12:00:00+08:00", 3452),
+            reading("2026-10-02T13:00:00+08:00", 3365),
+        ]
+        previous, current = daily_usage(readings)
+        self.assertEqual(current.recharged_cents, 2000)
+        self.assertEqual(current.used_cents, previous.balance_cents + 2000 - current.balance_cents)
+
+    def test_recharge_cannot_be_less_than_balance_increase(self) -> None:
+        readings = [
+            reading("2026-10-01T08:00:00+08:00", 1000),
+            reading("2026-10-01T09:00:00+08:00", 2901),
+        ]
+        day = daily_usage(readings)[0]
+        self.assertEqual(day.recharged_cents, 2000)
+        self.assertEqual(day.used_cents, 99)
+
     def test_recharge_counted_on_the_later_day(self) -> None:
         readings = [
             reading("2026-10-01T22:00:00+08:00", 1000),

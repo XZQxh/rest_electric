@@ -6,7 +6,7 @@
 #
 # 特性：不覆盖已有的 config/config.toml 与 config/secrets.toml。
 # 主通道是 `once`（api.mode = "epay"，走网页版，不需要微信与 token），
-# 由 rest-electric.timer 白天每 2 小时跑一次；
+# 由 rest-electric.timer 全天每小时跑一次；
 # rest-electric-daily.timer 每天 23:00 发带图表的日报（SMTP 配置齐全才启用）；
 # 手机上报接收器作为备用通道常驻。
 
@@ -97,7 +97,7 @@ cp "${SRC}/scripts/systemd/rest-electric-daily.timer" /etc/systemd/system/rest-e
 
 systemctl daemon-reload
 
-# 主通道：网页版查询（api.mode = "epay"），白天每 2 小时一次
+# 主通道：网页版查询（api.mode = "epay"），全天每小时一次
 systemctl enable rest-electric.timer
 systemctl restart rest-electric.timer
 

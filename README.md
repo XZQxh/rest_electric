@@ -21,7 +21,7 @@
 
 | | |
 |---|---|
-| 采集 | 白天每 2 小时查一次余额，写入 SQLite；带随机抖动，避免固定节律 |
+| 采集 | 全天每小时查一次余额，写入 SQLite；带随机抖动，避免固定节律 |
 | 记录 | 金额一律整数「分」，不做浮点运算；保留原始响应便于协议变更后回溯 |
 | 分析 | 中位数算法估算日均用量与剩余天数；逐区间识别充值，把充值从用电里剥出去 |
 | 告警 | 余额低于阈值、预计天数不足、登录失败、采集端离线，走 Server酱 / PushPlus / SMTP |
@@ -122,7 +122,7 @@ systemctl list-timers 'rest-electric*'
 journalctl -u rest-electric.service -n 50
 ```
 
-- `rest-electric.timer` → `once`，白天 08:07–22:07 每 2 小时一次（8 次），带 0–10 分钟抖动
+- `rest-electric.timer` → `once`，全天 00:07–23:07 每小时一次（24 次），带 0–10 分钟抖动
 - `rest-electric-daily.timer` → `report --email`，每天 23:00，失败在 23:20 / 23:40 重试
 - `rest-electric-ingest.service` + `rest-electric-stale.timer`：可选的手机上报通道，不用可以停掉
 
@@ -142,7 +142,7 @@ journalctl -u rest-electric.service -n 50
 |---|---|
 | `rest-electric selftest` | 环境与配置自检，`--send-test` 实际发一条推送 |
 | `rest-electric once` | 查一次、落库、按需告警；`--dry-run` 只验证，`--no-notify` 只写库 |
-| `rest-electric report` | 文本报表；`--days N`、`--csv out.csv`、`--push`、`--email`、`--force` |
+| `rest-electric report` | 显示每日余额、用电和估算充值；`--push` 推送同一份报表，另支持 `--days N`、`--csv out.csv`、`--email`、`--force` |
 | `rest-electric probe --file <样本>` | 用响应样本验证解析逻辑，不联网 |
 | `rest-electric init-db` | 初始化数据库 |
 | `rest-electric epay-cookie` | 手工写入网页端 Cookie（跳过自动登录，调试用） |

@@ -1,0 +1,16 @@
+[Unit]
+Description=Export electricity readings to Supabase independently
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=restelec
+Group=restelec
+WorkingDirectory=/opt/rest_electric
+Environment=PYTHONPATH=/opt/rest_electric_cloud/src
+ExecStart=/usr/bin/python3 -B -m rest_electric.cloud_sync --push --config /opt/rest_electric_cloud/cloud.toml
+TimeoutStartSec=240
+NoNewPrivileges=yes
+PrivateTmp=yes
+Nice=15
+UMask=0077

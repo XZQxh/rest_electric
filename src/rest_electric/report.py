@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Sequence
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from . import clock
 from .config import Config
 from .forecast import Estimate
 from .models import AlertRecord, Reading, yuan
+from .usage import DayUsage
 
 LEVEL_LABELS = {
     "low_balance": "余额偏低",
@@ -41,6 +43,8 @@ def render(
     alerts: list[AlertRecord] | None = None,
     days: int = 14,
     last_reading: Reading | None = None,
+    *,
+    day_usages: Sequence[DayUsage] | None = None,
 ) -> str:
     lines: list[str] = []
     lines.append(f"宿舍电费报表　房间 {config.room_key}")
@@ -52,13 +56,22 @@ def render(
         return "\n".join(lines)
 
     lines.append(f"最近 {days} 天读数（{len(points)} 个数据点）")
-    lines.append(f"{'日期':<12}{'余额(元)':>10}{'日用电(元)':>14}")
+    header = f"{'日期':<12}{'余额(元)':>10}{'日用电(元)':>14}"
+    if day_usages is not None:
+        header += f"{'估算充值(元)':>14}"
+    lines.append(header)
 
-    usages = _usage_by_day(points)
+    legacy_usages = _usage_by_day(points) if day_usages is None else {}
+    by_day = {item.day: item for item in day_usages or ()}
     for moment, balance in points:
-        usage = usages.get(moment)
+        item = by_day.get(moment)
+        usage = item.used_cents if item is not None else legacy_usages.get(moment)
         usage_text = "—" if usage is None else f"{usage / 100:.2f}"
-        lines.append(f"{moment.isoformat():<12}{yuan(balance):>10}{usage_text:>14}")
+        row = f"{moment.isoformat():<12}{yuan(balance):>10}{usage_text:>14}"
+        if day_usages is not None:
+            recharge = f"+{yuan(item.recharged_cents)}" if item and item.recharged_cents else "—"
+            row += f"{recharge:>14}"
+        lines.append(row)
 
     lines.append("-" * 52)
     last_day, last_balance = points[-1]

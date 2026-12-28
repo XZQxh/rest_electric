@@ -1,0 +1,14 @@
+[Unit]
+Description=Local electricity snapshot for Fish
+
+[Socket]
+ListenStream=/run/fish-electric.sock
+SocketUser=root
+SocketGroup=fish-dsh
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

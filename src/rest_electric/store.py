@@ -1,6 +1,6 @@
 """SQLite 存储层：建表、幂等写入、按天聚合、告警去重。
 
-每天只写 2 行，用 WAL + synchronous=NORMAL 兼顾掉电安全与 SD 卡寿命。
+用 WAL + synchronous=NORMAL 兼顾掉电安全与 SD 卡寿命。
 """
 
 from __future__ import annotations
@@ -141,7 +141,7 @@ def readings_since(conn: sqlite3.Connection, room_key: str, since: date) -> list
     """取 `since`（含当天）之后的全部原始读数，按时间升序。
 
     充值识别需要区间级别的读数（余额上升 = 充值），不能用按天最后一条。
-    数据量很小（每天 8 条），直接在 Python 里按本地日期过滤，避免字符串比较
+    直接在 Python 里按本地日期过滤，避免字符串比较
     受时区偏移或老数据格式影响。
     """
     rows = conn.execute(

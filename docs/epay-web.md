@@ -85,7 +85,7 @@ python -m rest_electric once --dry-run     # 只查一次，不写库不推送
 python -m rest_electric once               # 写库 + 按需告警
 ```
 
-Pi 上由 `rest-electric.timer` 白天 08:07–22:07 每 2 小时跑一次（带 0–10 分钟抖动）。
+Pi 上由 `rest-electric.timer` 全天 00:07–23:07 每小时跑一次（带 0–10 分钟抖动）。
 
 ## 5. 会话与登录
 

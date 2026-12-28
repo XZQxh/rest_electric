@@ -219,6 +219,36 @@ class ReportEmailTest(unittest.TestCase):
             self._meta(config)[0], clock.today().isoformat()
         )
 
+    def test_serverchan_report_includes_recharge_and_usage(self) -> None:
+        config, cfg_path, sec_path = self._setup(seed=False)
+        today = clock.today()
+        yesterday = today - timedelta(days=1)
+        conn = store.connect(config.db_path)
+        store.init_db(conn)
+        for moment, balance in (
+            (f"{yesterday}T22:07:00+08:00", 1900),
+            (f"{today}T08:07:00+08:00", 1800),
+            (f"{today}T09:07:00+08:00", 1713),
+            (f"{today}T10:07:00+08:00", 3626),
+            (f"{today}T11:07:00+08:00", 3539),
+        ):
+            store.insert_reading(conn, Reading(config.room_key, balance, moment, "epay"))
+        conn.close()
+        namespace = self._namespace(cfg_path, sec_path)
+        namespace.email = False
+        namespace.push = True
+        namespace.days = 1
+
+        with mock.patch("rest_electric.cli.notify.make_notifier") as make_notifier:
+            code, _ = self._run(namespace)
+
+        self.assertEqual(code, 0)
+        title, body = make_notifier.return_value.send.call_args.args
+        self.assertIn("35.39", title)
+        self.assertIn("估算充值(元)", body)
+        row = next(line for line in body.splitlines() if line.startswith(today.isoformat()))
+        self.assertEqual(row.split(), [today.isoformat(), "35.39", "3.61", "+20.00"])
+
     def test_disabled_skips_without_force(self) -> None:
         _, cfg_path, sec_path = self._setup(enabled=False)
         namespace = self._namespace(cfg_path, sec_path)

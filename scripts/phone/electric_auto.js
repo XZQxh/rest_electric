@@ -19,7 +19,7 @@ var CFG = {
     url: "http://192.168.1.10:8787/ingest",   // 树莓派的局域网 IP
     key: "PLEASE-CHANGE-ME-32-HEX",           // 与 secrets.toml 的 [ingest].key 一致
     shortcut: "上海海洋大学一卡通",            // 桌面快捷方式的文字
-    intervalMinutes: 120,                     // 每 2 小时一次
+    intervalMinutes: 60,                      // 每小时一次
     waitSeconds: 45,                          // 等小程序页面出现的上限
     queueDir: "/sdcard/electric",
     maxDeltaYuan: 20.0,                       // 与上次读数差太多就不上报，留着人工确认

@@ -1,0 +1,13 @@
+[Unit]
+Description=Private electricity summary for QQ notifications
+
+[Socket]
+ListenStream=/run/fish-electric-notice.sock
+SocketGroup=fish-qq-bridge
+SocketMode=0660
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

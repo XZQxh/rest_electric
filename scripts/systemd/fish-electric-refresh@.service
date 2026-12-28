@@ -1,0 +1,22 @@
+[Unit]
+Description=Refresh main dorm electricity without notifications
+
+[Service]
+User=restelec
+WorkingDirectory=/opt/rest_electric
+Environment=PYTHONPATH=/opt/rest_electric/src
+ExecStart=/usr/bin/python3 -B -m rest_electric.fish_refresh
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+RuntimeMaxSec=45
+ProtectSystem=strict
+ReadWritePaths=/opt/rest_electric/data
+InaccessiblePaths=/opt/rest_electric/data-friend /opt/rest_electric/config-friend
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077

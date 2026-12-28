@@ -348,7 +348,8 @@ def build_daily_email(
     alerts = list(alerts or [])[:ALERT_DAYS]
     subject = subject_of(today, points, estimate)
     text = report.render(
-        config, points, estimate, alerts, days=days, last_reading=last_reading
+        config, points, estimate, alerts, days=days, last_reading=last_reading,
+        day_usages=usages if day_usages is not None else None,
     )
 
     images: list[tuple[str, bytes, str]] = []

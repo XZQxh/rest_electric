@@ -5,16 +5,14 @@
     充值会让余额上升。如果某天充值金额小于当天消耗，日终余额仍然是下降的，
     这个差值就变成「消耗 − 充值」，把用电量算少了，而且看不出来。
 
-有 2 小时粒度的读数时，可以逐区间判断：**余额上升 = 那个区间里发生了充值**。
+逐区间检查余额上升，并用附近、时长相近的区间估算充值期间的消耗。
 
     充值金额 ≈ 上升幅度 + 该区间内的消耗
 
-区间内的消耗按整体中位速率估算（2 小时通常只有几分钱，误差很小），
-最后按「充值一般是整数元」四舍五入。
+充值按整数元估算，区间用电按「估算充值 − 余额净增」计算。
 
 已知边界：
-  * 充值额小于该区间的消耗时，余额整体仍在下降，检测不到——
-    但 2 小时的消耗通常只有 0.1 元上下，现实中不会有人充 0.1 元；
+  * 充值额不超过该区间的消耗时，余额没有上升，无法从读数识别；
   * 每天的口径是「上一次日终读数 → 本次日终读数」：普通跨夜区间（只跨一个午夜，
     例如 22:07 → 次日 08:07）整段算到后一天，这样和报表的「日终差额」一致；
     只有多日断档才按小时摊到中间的每一天；
@@ -26,6 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from math import ceil, floor
 from statistics import median
 
 from .models import Reading
@@ -49,16 +48,38 @@ def _parse(value: str) -> datetime:
     return moment
 
 
-def hourly_rate_cents(readings: list[Reading]) -> float:
-    """中位数用电速率（分/小时），只用余额下降的区间，抗住充值和断档。"""
-    rates: list[float] = []
-    ordered = sorted(readings, key=lambda item: item.captured_at)
-    for first, second in zip(ordered, ordered[1:]):
-        hours = (_parse(second.captured_at) - _parse(first.captured_at)).total_seconds() / 3600
-        drop = first.balance_cents - second.balance_cents
-        if hours > 0 and drop > 0:
-            rates.append(drop / hours)
-    return median(rates) if rates else 0.0
+@dataclass(frozen=True)
+class _Interval:
+    start: datetime
+    end: datetime
+    drop: int
+
+    @property
+    def hours(self) -> float:
+        return (self.end - self.start).total_seconds() / 3600
+
+    @property
+    def crosses_midnight(self) -> bool:
+        return self.start.date() != self.end.date()
+
+
+def _estimated_recharge(interval: _Interval, samples: list[_Interval], fallback_rate: float) -> int:
+    hours = interval.hours
+    comparable = [
+        sample for sample in samples
+        if hours / 2 <= sample.hours <= hours * 2
+        and interval.crosses_midnight == sample.crosses_midnight
+    ]
+    comparable.sort(key=lambda sample: abs(sample.end - interval.end))
+    rate = fallback_rate
+    if comparable:
+        rate = median(sample.drop / sample.hours for sample in comparable[:4])
+    increase = -interval.drop
+    estimate = increase + rate * hours
+    if estimate < 50:
+        return 0  # 忽略不足半元的小幅波动
+    # 五入到整数元，并保证充值至少能解释余额净增。
+    return max(floor(estimate / 100 + 0.5), ceil(increase / 100)) * 100
 
 
 def _split_used(buckets: dict[date, dict], start: datetime, end: datetime, used: int) -> None:
@@ -96,9 +117,16 @@ def daily_usage(readings: list[Reading]) -> list[DayUsage]:
     if not readings:
         return []
 
-    ordered = sorted(readings, key=lambda item: item.captured_at)
-    parsed = [(_parse(item.captured_at), item) for item in ordered]
-    rate = hourly_rate_cents(readings)
+    parsed = sorted(
+        ((_parse(item.captured_at), item) for item in readings), key=lambda entry: entry[0]
+    )
+    intervals = [
+        _Interval(start, end, first.balance_cents - second.balance_cents)
+        for (start, first), (end, second) in zip(parsed, parsed[1:])
+        if end > start
+    ]
+    samples = [interval for interval in intervals if interval.drop >= 0 and interval.hours <= 24]
+    fallback_rate = median(sample.drop / sample.hours for sample in samples) if samples else 0.0
 
     buckets: dict[date, dict] = {}
     for moment, item in parsed:
@@ -106,25 +134,12 @@ def daily_usage(readings: list[Reading]) -> list[DayUsage]:
         bucket["last"] = item.balance_cents
         bucket["n"] += 1
 
-    for (start, first), (end, second) in zip(parsed, parsed[1:]):
-        hours = (end - start).total_seconds() / 3600
-        if hours <= 0:
-            continue
-        delta = first.balance_cents - second.balance_cents
-        if delta >= 0:
-            _split_used(buckets, start, end, delta)
-            continue
-
-        # 余额上升 = 充值。加上这段区间里本来也会消耗掉的部分，再取整到元；
-        # 这段的消耗仍然要计进当天用电，否则会凭空少一截
-        interval_used = rate * hours
-        estimate = (-delta) + interval_used
-        recharged = int(round(estimate / 100.0)) * 100
-        if recharged <= 0:  # 不足 0.5 元的异常波动，忽略
-            continue
-        _split_used(buckets, start, end, int(round(interval_used)))
-        bucket = buckets.setdefault(end.date(), {"last": None, "used": 0.0, "recharged": 0, "n": 0})
-        bucket["recharged"] += recharged
+    for interval in intervals:
+        recharged = 0
+        if interval.drop < 0:
+            recharged = _estimated_recharge(interval, samples, fallback_rate)
+        _split_used(buckets, interval.start, interval.end, interval.drop + recharged)
+        buckets[interval.end.date()]["recharged"] += recharged
 
     result = [
         DayUsage(

@@ -1,0 +1,464 @@
+aside {
+  width: var(--rail);
+  position: fixed;
+  inset: 0 auto 0 0;
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+  padding: 32px 17px 22px;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  white-space: nowrap;
+}
+.brand img {
+  width: 35px;
+  height: 35px;
+}
+aside .brand {
+  padding-left: 9px;
+}
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 46px;
+}
+nav button {
+  padding: 13px 17px;
+  border-radius: 10px;
+  color: var(--hush);
+  font-weight: 500;
+}
+aside nav button {
+  justify-content: flex-start;
+  gap: 13px;
+}
+aside nav button svg.lucide {
+  width: 19px;
+  height: 19px;
+}
+nav button:hover {
+  background: var(--soft);
+}
+nav button.active {
+  background: var(--tint);
+  color: var(--brand);
+  font-weight: 600;
+}
+.small,
+.mobilebar,
+.guest .brand {
+  display: none;
+}
+.foot {
+  margin-top: auto;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--rule);
+  padding: 19px 5px 0;
+  margin-top: 22px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.user > svg.lucide {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  background: var(--soft);
+  border-radius: 50%;
+  color: var(--hush);
+}
+.user small {
+  display: block;
+  font-size: 12px;
+}
+.user .icon {
+  margin-left: auto;
+}
+.themes,
+.segments {
+  display: flex;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 11px;
+  gap: 3px;
+}
+.segments {
+  width: fit-content;
+  border: 1px solid var(--rule);
+}
+.themes button,
+.segments button {
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 31px;
+  flex: 1;
+  white-space: nowrap;
+  padding: 0 12px;
+}
+.themes button:hover,
+.segments button:hover {
+  color: var(--ink);
+}
+.themes button[aria-pressed='true'],
+.segments button.chosen {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 4px #0a273716;
+}
+.workspace {
+  margin-left: var(--rail);
+}
+.container {
+  max-width: 1560px;
+  margin: auto;
+  padding: 34px clamp(24px, 3vw, 54px) 10px;
+}
+.top {
+  margin-bottom: 25px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 7px;
+}
+.status i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: #1dbb89;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #1dbb8915;
+  margin-left: 3px;
+}
+.status i.stale {
+  background: #eb9c42;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pop {
+  position: relative;
+}
+.popup {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  top: calc(100% + 7px);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  box-shadow: 0 6px 30px #122e4217;
+  padding: 9px;
+  width: 232px;
+  display: grid;
+  font-size: 13px;
+}
+.popup small,
+.popup b {
+  padding: 7px 8px;
+  font-size: 12px;
+}
+.popup button:not(.primary) {
+  justify-content: space-between;
+  padding: 9px;
+  border-radius: 6px;
+}
+.popup button:hover:not(.primary) {
+  background: var(--soft);
+}
+.popup svg {
+  color: var(--brand);
+}
+form.popup {
+  gap: 12px;
+  padding: 16px;
+}
+.dates svg:last-child {
+  width: 14px;
+  margin-left: 3px;
+}
+.actions .refresh {
+  padding: 0;
+  width: 38px;
+}
+aside.guest {
+  width: auto;
+  right: 30px;
+  left: auto;
+  bottom: auto;
+  padding: 0;
+  top: 28px;
+  background: none;
+  border: none;
+  display: block;
+}
+.guest .themes {
+  border: 1px solid var(--rule);
+}
+.login {
+  min-height: 100svh;
+  background: var(--paper);
+  display: grid;
+  grid-template-columns: 50% 1fr;
+  align-items: center;
+}
+.landscape {
+  align-self: stretch;
+  background: #75bbae url(/hills.svg) center center/cover;
+}
+[data-mode='dark'] .landscape {
+  filter: brightness(0.64) saturate(0.84);
+}
+.login form {
+  width: min(376px, 80%);
+  margin: 90px auto;
+}
+.login .brand {
+  font-size: 23px;
+  gap: 12px;
+}
+.login .brand img {
+  width: 41px;
+  height: 41px;
+}
+.login h1 {
+  margin: 44px 0 6px;
+  font-size: 29px;
+}
+.login p {
+  margin: 0 0 31px;
+  font-size: 14px;
+}
+.login label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+.field {
+  margin-top: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  height: 48px;
+  color: var(--muted);
+}
+.field:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.login .field input {
+  margin: 0;
+  outline: none;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.field button {
+  margin-right: -6px;
+  flex: none;
+}
+.login .primary {
+  width: 100%;
+  gap: 10px;
+  height: 47px;
+  margin-top: 7px;
+}
+.login .demo {
+  display: block;
+  width: fit-content;
+  margin: 20px auto 0;
+}
+@media (max-width: 1190px) {
+  aside {
+    padding-inline: 12px;
+  }
+  aside .brand {
+    padding-left: 3px;
+    font-size: 18px;
+    gap: 8px;
+  }
+  .container {
+    padding: 26px 22px 5px;
+  }
+}
+@media (max-width: 1050px) and (min-width: 761px) {
+  .shell {
+    --rail: 78px;
+  }
+  aside:not(.guest) .brand {
+    font-size: 0;
+    padding-left: 9px;
+  }
+  .wide,
+  .user > svg,
+  .user > div {
+    display: none;
+  }
+  .small {
+    display: block;
+    font-size: 11px;
+  }
+  aside nav button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 0;
+  }
+  aside:not(.guest) .themes {
+    flex-direction: column;
+  }
+  .user .icon {
+    margin: auto;
+  }
+}
+@media (max-width: 760px) {
+  .workspace {
+    margin-left: 0;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .container {
+    padding: 17px 14px 0;
+  }
+  aside:not(.guest) {
+    top: auto;
+    right: 0;
+    width: 100%;
+    padding: 6px 5px calc(6px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--rule);
+  }
+  aside:not(.guest) .brand,
+  aside:not(.guest) .foot,
+  .wide {
+    display: none;
+  }
+  nav {
+    flex-direction: row;
+    margin: 0;
+    gap: 2px;
+  }
+  aside nav button {
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    padding: 7px 0;
+    font-size: 11px;
+  }
+  .small {
+    display: block;
+  }
+  .mobilebar {
+    display: flex;
+    align-items: center;
+    padding: 11px 15px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .mobilebar .brand {
+    font-size: 18px;
+    gap: 8px;
+    margin-right: auto;
+  }
+  .mobilebar img {
+    height: 30px;
+    width: 30px;
+  }
+  .top {
+    margin-bottom: 16px;
+    gap: 14px;
+  }
+  .top .actions {
+    width: 100%;
+    position: relative;
+    gap: 7px;
+  }
+  .top .pop {
+    position: static;
+  }
+  .top .popup {
+    right: auto;
+    left: 0;
+  }
+  .dates {
+    margin-left: auto;
+  }
+  .top .dates .popup {
+    left: auto;
+    right: 0;
+  }
+  .status span {
+    display: none;
+  }
+  .segments {
+    max-width: 100%;
+    overflow: auto;
+  }
+  .segments button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .login {
+    display: flex;
+    flex-direction: column;
+  }
+  .landscape {
+    height: 25svh;
+    min-height: 142px;
+    background-position: center 57%;
+  }
+  .login form {
+    width: min(380px, 86%);
+    margin: 32px auto;
+  }
+  .login h1 {
+    margin-top: 25px;
+    font-size: 25px;
+  }
+  .login .brand {
+    font-size: 20px;
+  }
+  .login .brand img {
+    width: 34px;
+    height: 34px;
+  }
+  aside.guest {
+    top: 15px;
+    right: 15px;
+  }
+  .login .field input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 430px) {
+  .segments button {
+    padding: 0 7px;
+  }
+  .dates .control {
+    font-size: 11px;
+  }
+}
+@media (max-width: 355px) {
+  .top .pop:first-child .control span,
+  .dates svg:first-child {
+    display: none;
+  }
+}

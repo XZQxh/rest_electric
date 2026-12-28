@@ -473,6 +473,11 @@ def _send_report_email(
     *,
     days: int,
     force: bool,
+    points: list[tuple[datetime.date, int]],
+    estimate_result: Estimate,
+    alerts: list[AlertRecord],
+    day_usages: list[usage.DayUsage],
+    last_reading: Reading | None,
 ) -> int:
     if not config.report_enabled and not force:
         print("日报已在配置中禁用（[report].enabled = false），跳过。")
@@ -484,15 +489,6 @@ def _send_report_email(
             print(f"今天已经发过日报（{sent_at}），跳过；加 --force 可重发。")
             return EXIT_OK
 
-    cutoff = clock.today() - datetime.timedelta(days=max(1, days) - 1)
-    points = store.daily_points(conn, config.room_key, days)
-    estimate_result = estimate(points)
-    alerts = store.recent_alerts(conn, config.room_key)[:3]
-    readings = store.readings_since(
-        conn, config.room_key, cutoff - datetime.timedelta(days=1)
-    )
-    day_usages = [item for item in usage.daily_usage(readings) if item.day >= cutoff]
-
     message = mail.build_daily_email(
         config,
         points,
@@ -500,7 +496,7 @@ def _send_report_email(
         alerts,
         day_usages=day_usages,
         days=days,
-        last_reading=store.last_reading(conn, config.room_key),
+        last_reading=last_reading,
     )
     try:
         mail.send_daily_email(config, message)
@@ -525,8 +521,13 @@ def cmd_report(args: argparse.Namespace) -> int:
     email = bool(getattr(args, "email", False))
     if email and getattr(args, "days", None) is None:
         days = config.report_chart_days
-    points = store.daily_points(conn, config.room_key, days)
+    cutoff = clock.today() - datetime.timedelta(days=max(1, days) - 1)
+    # 多取一周作为区间用电参考，也带入报表首日之前的读数。
+    readings = store.readings_since(conn, config.room_key, cutoff - datetime.timedelta(days=7))
+    day_usages = [item for item in usage.daily_usage(readings) if item.day >= cutoff]
+    points = [(item.day, item.balance_cents) for item in day_usages if item.balance_cents is not None]
     estimate_result = estimate(points)
+    last_reading = readings[-1] if points else None
     alerts = store.recent_alerts(conn, config.room_key)
     if email:
         alerts = alerts[:3]
@@ -536,7 +537,8 @@ def cmd_report(args: argparse.Namespace) -> int:
         estimate_result,
         alerts,
         days=days,
-        last_reading=store.last_reading(conn, config.room_key),
+        last_reading=last_reading,
+        day_usages=day_usages,
     )
     print(text)
     csv_path = getattr(args, "csv", None)
@@ -563,6 +565,11 @@ def cmd_report(args: argparse.Namespace) -> int:
             logger,
             days=days,
             force=bool(getattr(args, "force", False)),
+            points=points,
+            estimate_result=estimate_result,
+            alerts=alerts,
+            day_usages=day_usages,
+            last_reading=last_reading,
         )
     return EXIT_OK
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Sync electricity snapshots every 30 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=30min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

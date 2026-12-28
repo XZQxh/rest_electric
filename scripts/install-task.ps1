@@ -1,4 +1,4 @@
-﻿# 注册 / 卸载 Windows 计划任务：默认白天每 2 小时查一次（08:07–22:07）。
+﻿# 注册 / 卸载 Windows 计划任务：默认全天每小时查一次（00:07–23:07）。
 #
 # 注意：本文件必须保存为 UTF-8 with BOM。Windows PowerShell 5.1 会把无 BOM 的脚本
 # 按 GBK 解析，中文会变成乱码并报「字符串缺少终止符」。
@@ -11,7 +11,7 @@
 
 [CmdletBinding()]
 param(
-    [string[]]$Times = @("08:07", "10:07", "12:07", "14:07", "16:07", "18:07", "20:07", "22:07"),
+    [string[]]$Times = @(0..23 | ForEach-Object { "{0:00}:07" -f $_ }),
     [int]$JitterMinutes = 8,
     [switch]$Uninstall
 )
