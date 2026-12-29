@@ -9,14 +9,18 @@ import unittest
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from rest_electric.errors import NotifierError  # noqa: E402
+from rest_electric.config import Config  # noqa: E402
+from rest_electric.errors import NotifierError, TransportError  # noqa: E402
+from rest_electric.http import Response  # noqa: E402
 from rest_electric.notify import (  # noqa: E402
     NullNotifier,
     PushPlusNotifier,
     ServerChanNotifier,
+    make_notifier,
 )
 
 
@@ -83,6 +87,59 @@ class NotifyTest(unittest.TestCase):
     def test_null_notifier_does_not_post(self) -> None:
         NullNotifier().send("标题", "内容")
         self.assertEqual(_Handler.received, [])
+
+
+class ServerChanRecipientsTest(unittest.TestCase):
+    @patch("rest_electric.notify.http.post_form")
+    def test_serverchan_sends_to_both_configured_recipients(self, post_form: Mock) -> None:
+        config = Mock(spec=Config, notify_channel="serverchan", http_timeout=5, http_attempts=1)
+        keys = {"sendkey": "SCTowner", "extra_sendkey": "SCTroommate"}
+        config.secret.side_effect = lambda section, key: keys[key]
+        post_form.return_value = Response(200, b'{"code": 0}', {}, "")
+
+        make_notifier(config).send("余额偏低", "正文")
+
+        self.assertEqual(
+            [call.args for call in post_form.call_args_list],
+            [
+                ("https://sctapi.ftqq.com/SCTowner.send", {"title": "余额偏低", "desp": "正文"}),
+                ("https://sctapi.ftqq.com/SCTroommate.send", {"title": "余额偏低", "desp": "正文"}),
+            ],
+        )
+
+    @patch("rest_electric.notify.http.post_form")
+    def test_serverchan_attempts_second_recipient_after_transport_failure(self, post_form: Mock) -> None:
+        post_form.side_effect = [
+            TransportError("SCTowner 请求失败"),
+            Response(200, b'{"code": 0}', {}, ""),
+        ]
+        notifier = ServerChanNotifier("SCTowner", extra_sendkey="SCTroommate", attempts=1)
+
+        with self.assertLogs("rest_electric.notify", level="WARNING") as logs:
+            notifier.send("标题", "正文")
+
+        self.assertEqual(post_form.call_count, 2)
+        self.assertIn("原收信人", logs.output[0])
+        self.assertNotIn("SCTowner", logs.output[0])
+
+    @patch("rest_electric.notify.http.post_form")
+    def test_serverchan_reports_failure_when_neither_recipient_is_reached(self, post_form: Mock) -> None:
+        post_form.return_value = Response(403, b"forbidden", {}, "")
+        notifier = ServerChanNotifier("SCTowner", extra_sendkey="SCTroommate", attempts=1)
+
+        with self.assertRaisesRegex(NotifierError, "原收信人.*附加收信人"):
+            notifier.send("标题", "正文")
+
+        self.assertEqual(post_form.call_count, 2)
+
+    @patch("rest_electric.notify.http.post_form")
+    def test_serverchan_sends_once_when_keys_are_identical(self, post_form: Mock) -> None:
+        post_form.return_value = Response(200, b'{"code": 0}', {}, "")
+        notifier = ServerChanNotifier("SCTowner", extra_sendkey="SCTowner", attempts=1)
+
+        notifier.send("标题", "正文")
+
+        post_form.assert_called_once()
 
 
 if __name__ == "__main__":

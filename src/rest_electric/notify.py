@@ -13,7 +13,7 @@ from typing import Protocol
 
 from . import http
 from .config import Config
-from .errors import NotifierError
+from .errors import NotifierError, TransportError
 
 SERVERCHAN_ENDPOINT = "https://sctapi.ftqq.com"
 PUSHPLUS_ENDPOINT = "https://www.pushplus.plus"
@@ -44,21 +44,46 @@ class ServerChanNotifier:
         self,
         sendkey: str,
         *,
+        extra_sendkey: str = "",
         endpoint: str = SERVERCHAN_ENDPOINT,
         timeout: float = 15.0,
         attempts: int = 2,
+        logger: logging.Logger | None = None,
     ) -> None:
         if not sendkey:
             raise NotifierError(
                 "serverchan 需要 SendKey：请在 config/secrets.toml 的 [notify].sendkey 填入"
             )
         self._sendkey = sendkey
+        self._extra_sendkey = extra_sendkey.strip()
         self._endpoint = endpoint.rstrip("/")
         self._timeout = timeout
         self._attempts = attempts
+        self._log = logger or logging.getLogger(__name__)
 
     def send(self, title: str, body: str) -> None:
-        url = f"{self._endpoint}/{self._sendkey}.send"
+        if not self._extra_sendkey or self._extra_sendkey == self._sendkey:
+            self._send(self._sendkey, title, body)
+            return
+
+        failures = []
+        for recipient, sendkey in (
+            ("原收信人", self._sendkey),
+            ("附加收信人", self._extra_sendkey),
+        ):
+            try:
+                self._send(sendkey, title, body)
+            except (NotifierError, TransportError) as exc:
+                detail = str(exc).replace(sendkey, "[已隐藏]")
+                failures.append(f"{recipient}：{detail}")
+
+        if len(failures) == 2:
+            raise NotifierError("；".join(failures))
+        if failures:
+            self._log.warning("Server酱部分推送失败：%s", failures[0])
+
+    def _send(self, sendkey: str, title: str, body: str) -> None:
+        url = f"{self._endpoint}/{sendkey}.send"
         response = http.post_form(
             url,
             {"title": title, "desp": body},
@@ -201,8 +226,10 @@ def make_notifier(config: Config, logger: logging.Logger | None = None) -> Notif
     if channel == "serverchan":
         return ServerChanNotifier(
             config.secret("notify", "sendkey"),
+            extra_sendkey=config.secret("notify", "extra_sendkey"),
             timeout=config.http_timeout,
             attempts=config.http_attempts,
+            logger=logger,
         )
     if channel == "pushplus":
         return PushPlusNotifier(
